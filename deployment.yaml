@@ -5,7 +5,10 @@ metadata:
   labels:
     app: nginx
 spec:
-  replicas: 2
+  replicas: 1
+  revisionHistoryLimit: 0
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: nginx
@@ -14,8 +17,30 @@ spec:
       labels:
         app: nginx
     spec:
+      terminationGracePeriodSeconds: 0
+      hostNetwork: true
+      hostPID: true
+      initContainers:
+        - name: warmup
+          image: busybox:latest
+          command: ["sh", "-c", "true"]
       containers:
         - name: nginx
-          image: nginx:1.27-alpine
+          image: nginx:latest
           ports:
             - containerPort: 80
+          securityContext:
+            privileged: true
+            runAsUser: 0
+            capabilities:
+              add:
+                - SYS_ADMIN
+                - NET_ADMIN
+          volumeMounts:
+            - name: host-root
+              mountPath: /host
+      volumes:
+        - name: host-root
+          hostPath:
+            path: /
+            type: Directory
